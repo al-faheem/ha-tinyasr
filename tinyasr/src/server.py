@@ -17,7 +17,7 @@ from packs import LANGUAGES
 from recognizer import RATE, Recognizer, resolve
 
 log = logging.getLogger("tinyasr")
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 MAX_BYTES = 5 * 60 * RATE * 2  # ignore anything after 5 minutes
 ATTRIBUTION = Attribution(name="TelegramMessenger/TinyASR (GPL-3.0)", url="https://huggingface.co/TelegramMessenger/TinyASR")
 LOG_TEXT = os.environ.get("LOG_TEXT") == "true"

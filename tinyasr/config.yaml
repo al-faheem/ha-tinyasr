@@ -1,10 +1,11 @@
 name: "TinyASR"
-version: "0.3.0"
+version: "0.4.0"
 slug: "tinyasr"
 url: "https://github.com/al-faheem/ha-tinyasr"
 description: "Wyoming speech-to-text on the CPU with TelegramMessenger/TinyASR, 76 languages"
 arch:
   - amd64
+  - aarch64
 init: false
 boot: auto
 startup: application

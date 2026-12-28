@@ -14,14 +14,16 @@ This add-on wraps [TinyASR](https://github.com/dkaraush/tinyasr), a small speech
 ## Requirements
 
 - A Home Assistant installation with add-ons, such as Home Assistant OS.
-- A 64-bit Intel or AMD processor (`amd64`). ARM boards such as the Raspberry Pi are not supported yet.
+- A 64-bit Intel or AMD processor (`amd64`), or a 64-bit ARM processor (`aarch64`) such as the one in a Raspberry Pi 4 or 5. 32-bit systems are not supported.
+
+**ARM support is experimental.** It gives correct results under emulation, but has not been tried on a real device, so its speed is unknown. If you run it on one, please [open an issue](https://github.com/al-faheem/ha-tinyasr/issues) and say how it went.
 
 ## Install
 
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fal-faheem%2Fha-tinyasr)
 
 1. Use the button above, or add `https://github.com/al-faheem/ha-tinyasr` under **Settings → Add-ons → Add-on store → ⋮ → Repositories**.
-2. Install **TinyASR** and start it. Your machine compiles the library during installation, so this can take several minutes.
+2. Install **TinyASR** and start it. Your machine compiles the library during installation, so this can take several minutes, and probably longer on ARM boards.
 3. Open **Settings → Devices & services**. TinyASR appears there as discovered; select **Add**.
 4. Open **Settings → Voice assistants**, choose an assistant, and set **Speech-to-text** to **tinyasr**.
 
