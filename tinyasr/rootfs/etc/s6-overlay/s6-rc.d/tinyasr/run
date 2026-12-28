@@ -1,0 +1,7 @@
+#!/command/with-contenv bashio
+export PRELOAD="$(bashio::config 'preload' | tr '\n' ' ')"
+export THREADS="$(bashio::config 'threads')"
+export BEAM="$(bashio::config 'beam')"
+export LOG_TEXT="$(bashio::config 'log_text')"
+cd /app
+exec python3 -u server.py --uri tcp://0.0.0.0:10320

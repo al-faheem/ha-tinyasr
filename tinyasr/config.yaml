@@ -1,0 +1,31 @@
+name: "TinyASR"
+version: "0.3.0"
+slug: "tinyasr"
+url: "https://github.com/al-faheem/ha-tinyasr"
+description: "Wyoming speech-to-text on the CPU with TelegramMessenger/TinyASR, 76 languages"
+arch:
+  - amd64
+init: false
+boot: auto
+startup: application
+discovery:
+  - wyoming
+ports:
+  10320/tcp: null
+ports_description:
+  10320/tcp: "Wyoming (Home Assistant connects internally; only needed for other machines)"
+# models are downloaded again when needed
+backup_exclude:
+  - "*/models/*"
+options:
+  preload:
+    - en
+  threads: 3
+  beam: 4
+  log_text: false
+schema:
+  preload:
+    - list(af|am|ar|as|az|ba|be|bg|bn|bs|ckb|cs|da|de|el|en|es|et|fa|fi|fr|gu|he|hi|hr|hu|hy|id|is|it|ja|ka|kk|km|kn|ko|ku|ky|lo|lt|lv|mk|ml|mn|mr|ms|my|nb|nl|nn|or|pa|pl|pt|ro|ru|si|sk|sl|sq|sr|sv|ta|te|tg|th|tk|tr|tt|uk|ur|uz|vi|yue|zh-Hans|zh-Hant)
+  threads: int(1,4)
+  beam: int(1,8)
+  log_text: bool

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.tzf
+*.tzf.gz
+*.onnx
+*.so
+.venv/

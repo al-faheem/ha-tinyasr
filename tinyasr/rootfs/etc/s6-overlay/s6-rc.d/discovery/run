@@ -1,0 +1,15 @@
+#!/command/with-contenv bashio
+# Tell Home Assistant about the server once it is listening.
+for _ in $(seq 60); do
+    if (exec 3<>/dev/tcp/127.0.0.1/10320) 2>/dev/null; then
+        config=$(bashio::var.json uri "tcp://$(hostname):10320")
+        if bashio::discovery "wyoming" "${config}" > /dev/null; then
+            bashio::log.info "Sent discovery information to Home Assistant"
+        else
+            bashio::log.warning "Discovery failed; add the Wyoming integration by hand (host $(hostname), port 10320)"
+        fi
+        exit 0
+    fi
+    sleep 1
+done
+bashio::log.warning "The server did not start listening; discovery skipped"
