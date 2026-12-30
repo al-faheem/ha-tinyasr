@@ -2,26 +2,26 @@
 
 ## Setup
 
-1. Start the add-on.
+1. Start the app.
 2. Open **Settings → Devices & services** and add the discovered **TinyASR** device.
 3. Open **Settings → Voice assistants**, choose an assistant and set **Speech-to-text** to **tinyasr**.
 
-If nothing is discovered, add the **Wyoming Protocol** integration by hand. The host is the **Hostname** shown on the add-on's information page and the port is `10320`.
+If nothing is discovered, add the **Wyoming Protocol** integration by hand. The host is the **Hostname** shown on the app's information page and the port is `10320`.
 
 ## Options
 
-Restart the add-on after changing an option.
+Restart the app after changing an option.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `preload` | `en` | Languages downloaded and loaded when the add-on starts, so the first command is fast. |
+| `preload` | `en` | Languages downloaded and loaded when the app starts, so the first command is fast. |
 | `threads` | `3` | CPU threads used while recognizing (1–4). |
 | `beam` | `4` | How many alternatives are compared (1–8). `1` is fastest; higher can be slightly more accurate. |
-| `log_text` | `false` | Write the recognized text to the add-on log. Turn this on only while testing, because the log then contains what was said. |
+| `log_text` | `false` | Write the recognized text to the app log. Turn this on only while testing, because the log then contains what was said. |
 
 Languages that are not preloaded still work. The first time one is used, its model (about 35 MB) is downloaded, which takes a second or two on a fast connection.
 
-Loaded models stay in memory until the add-on restarts, using about 50 MB or more each. Downloaded models are stored in the add-on's data folder and left out of backups.
+Loaded models stay in memory until the app restarts, using about 50 MB or more each. Downloaded models are stored in the app's data folder and left out of backups.
 
 ## Languages
 
@@ -89,11 +89,11 @@ A region without its own setting uses the plain language, so `de-AT` works as `d
 
 ## Using it from another machine
 
-The Wyoming port is not published by default. To use the add-on from outside Home Assistant, set a host port for `10320/tcp` in the add-on's network settings. The protocol has no password, so do this only on a network you trust.
+The Wyoming port is not published by default. To use the app from outside Home Assistant, set a host port for `10320/tcp` in the app's network settings. The protocol has no password, so do this only on a network you trust.
 
 ## Troubleshooting
 
 - **A language is missing in Home Assistant after an update:** reload the TinyASR entry under **Settings → Devices & services → Wyoming Protocol**.
-- **"Recognition failed" in the log:** the model could not be downloaded or loaded. Check the internet connection and the lines above it; the add-on tries again on the next request.
+- **"Recognition failed" in the log:** the model could not be downloaded or loaded. Check the internet connection and the lines above it; the app tries again on the next request.
 - **The first command in a language is slow:** add that language to `preload`.
 - **The text is wrong:** turn on `log_text`, repeat the command and compare. Also check that the assistant is set to the language you speak.

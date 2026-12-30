@@ -1,7 +1,7 @@
 configuration:
   preload:
     name: Preload languages
-    description: Downloaded and loaded when the add-on starts, so the first command is fast. Every other language still works; it is downloaded (about 35 MB) and loaded the first time it is used. Languages that share a model (such as French and German) load together. Each model takes about 50 MB of memory.
+    description: Downloaded and loaded when the app starts, so the first command is fast. Every other language still works; it is downloaded (about 35 MB) and loaded the first time it is used. Languages that share a model (such as French and German) load together. Each model takes about 50 MB of memory.
   threads:
     name: Threads
     description: CPU threads used while recognizing.
@@ -10,4 +10,4 @@ configuration:
     description: 1 is fastest, 4 is the default, higher is slower and can be slightly more accurate.
   log_text:
     name: Log recognized text
-    description: Write what was said to the add-on log. Useful while testing.
+    description: Write what was said to the app log. Useful while testing.
