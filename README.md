@@ -42,6 +42,8 @@ Measured by sending recordings through Home Assistant on an Intel N100 with 3 th
 
 Word error rate on short read-aloud sentences from [FLEURS](https://huggingface.co/datasets/google/fleurs): 5.8% for Arabic (25 clips) and 7.7% for English (100 clips). These are small samples of clear speech. Expect more mistakes with background noise or a distant microphone. TinyASR publishes [benchmarks for its other languages](https://dkaraush.github.io/tinyasr/benchmark.html).
 
+To compare beam settings on your own recordings, follow the [local evaluation guide](EVALUATION.md).
+
 ## Limitations
 
 - Each assistant recognizes one language: the one set in its settings. The language is not detected automatically.
