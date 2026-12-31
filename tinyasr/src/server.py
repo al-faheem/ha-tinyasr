@@ -27,11 +27,19 @@ INFO = Info(asr=[AsrProgram(
                      version=VERSION, languages=sorted(LANGUAGES))])])
 
 
+def default_language(tags: list[str]) -> str:
+    """Prefer a sole valid preload for clients that omit the language."""
+    if len(tags) == 1 and resolve(tags[0]) is not None:
+        return tags[0]
+    return "ar"  # preserve legacy behaviour when the choice is ambiguous
+
+
 class Handler(AsyncEventHandler):
-    def __init__(self, recognizer: Recognizer, *args, **kwargs) -> None:
+    def __init__(self, recognizer: Recognizer, *args, fallback: str = "ar", **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.recognizer = recognizer
-        self.lang = "ar"
+        self.fallback = fallback
+        self.lang = fallback
         self.audio = bytearray()
         self.converter = AudioChunkConverter(rate=RATE, width=2, channels=1)
 
@@ -39,7 +47,7 @@ class Handler(AsyncEventHandler):
         if Describe.is_type(event.type):
             await self.write_event(INFO.event())
         elif Transcribe.is_type(event.type):
-            self.lang = Transcribe.from_event(event).language or "ar"
+            self.lang = Transcribe.from_event(event).language or self.fallback
             if target := resolve(self.lang):  # get the model ready while the user is still speaking
                 asyncio.get_running_loop().run_in_executor(None, prepare, self.recognizer, target[0])
         elif AudioStart.is_type(event.type):
@@ -95,7 +103,7 @@ async def main() -> None:
     log.info("%d language tags, listening on %s", len(LANGUAGES), args.uri)
     tags = [t for t in os.environ.get("PRELOAD", "").split() if t != "null"]  # "null": empty list
     asyncio.get_running_loop().run_in_executor(None, preload, recognizer, tags)
-    await AsyncServer.from_uri(args.uri).run(partial(Handler, recognizer))
+    await AsyncServer.from_uri(args.uri).run(partial(Handler, recognizer, fallback=default_language(tags)))
 
 
 if __name__ == "__main__":
