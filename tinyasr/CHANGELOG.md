@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- When a client does not say which language it wants, the preloaded language is used if there is exactly one. Before, it was always Arabic. With the default options this means English instead of Arabic. Thanks to @asdf-qwert (#2).
+
 ## 0.4.0
 
 - Experimental support for 64-bit ARM (`aarch64`), such as the Raspberry Pi 4 and 5 with a 64-bit system. Tested under emulation only, not yet on a real device.
