@@ -12,6 +12,11 @@ If nothing is discovered, add the **Wyoming Protocol** integration by hand. The 
 
 Restart the app after changing an option.
 
+An explicit Wyoming language always takes priority. If a client omits the language,
+a single supported preload becomes the default. With no valid selection or multiple
+preloads, the server keeps its previous Arabic fallback. This does not detect speech
+language automatically.
+
 | Option | Default | Meaning |
 |---|---|---|
 | `preload` | `en` | Languages downloaded and loaded when the app starts, so the first command is fast. |
