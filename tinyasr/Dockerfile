@@ -1,4 +1,6 @@
-ARG BUILD_FROM
+# Base image per CPU architecture. The supervisor passes BUILD_ARCH as a build
+# arg, so build.yaml is no longer needed (it is deprecated for apps).
+ARG BUILD_ARCH=amd64
 
 # The recognizer library, built from a pinned commit of github.com/dkaraush/tinyasr.
 FROM rust:1-slim-bookworm AS library
@@ -13,7 +15,7 @@ RUN git init -q . \
  && git checkout -q FETCH_HEAD \
  && cargo rustc --release --lib --features c-api --crate-type cdylib
 
-FROM $BUILD_FROM
+FROM ghcr.io/home-assistant/${BUILD_ARCH}-base-debian:bookworm
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates \
