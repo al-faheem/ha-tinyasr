@@ -22,7 +22,7 @@ RUN apt-get update \
 WORKDIR /app
 RUN python3 -m venv /app/venv
 ENV PATH="/app/venv/bin:$PATH"
-RUN pip3 install --no-cache-dir wyoming==1.8.0 "numpy<2.3"
+RUN pip3 install --no-cache-dir wyoming==1.8.0 "numpy<2.3" "aiohttp>=3.11,<4"
 
 COPY get_models.py /tmp/
 RUN python3 /tmp/get_models.py && rm /tmp/get_models.py
@@ -36,5 +36,5 @@ ARG BUILD_VERSION
 ARG BUILD_ARCH
 LABEL io.hass.version=${BUILD_VERSION} io.hass.arch="${BUILD_ARCH}" io.hass.type="addon"
 
-EXPOSE 10320
+EXPOSE 10320 8099
 ENTRYPOINT ["/init"]

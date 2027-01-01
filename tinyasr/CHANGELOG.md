@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- New `corrections` option: replace phrases that are often misheard with what you meant.
+- New accuracy test page (**Open Web UI**) for administrators: listen to recent voice commands, see what was heard, add corrections without a restart, and compare beam widths on your own recordings. Recordings are only kept if you turn that on, and only in memory. The scoring is based on work by @asdf-qwert (#3).
+
 ## 0.4.1
 
 - When a client does not say which language it wants, the preloaded language is used if there is exactly one. Before, it was always Arabic. With the default options this means English instead of Arabic. Thanks to @asdf-qwert (#2).

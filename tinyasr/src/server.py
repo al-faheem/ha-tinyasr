@@ -13,11 +13,13 @@ from wyoming.event import Event
 from wyoming.info import AsrModel, AsrProgram, Attribution, Describe, Info
 from wyoming.server import AsyncEventHandler, AsyncServer
 
+from corrections import Corrections
 from packs import LANGUAGES
+from page import Page, Recordings
 from recognizer import RATE, Recognizer, resolve
 
 log = logging.getLogger("tinyasr")
-VERSION = "0.4.1"
+VERSION = "0.6.0"
 MAX_BYTES = 5 * 60 * RATE * 2  # ignore anything after 5 minutes
 ATTRIBUTION = Attribution(name="TelegramMessenger/TinyASR (GPL-3.0)", url="https://huggingface.co/TelegramMessenger/TinyASR")
 LOG_TEXT = os.environ.get("LOG_TEXT") == "true"
@@ -35,10 +37,13 @@ def default_language(tags: list[str]) -> str:
 
 
 class Handler(AsyncEventHandler):
-    def __init__(self, recognizer: Recognizer, *args, fallback: str = "ar", **kwargs) -> None:
+    def __init__(self, recognizer: Recognizer, *args, fallback: str = "ar",
+                 corrections: Corrections | None = None, recordings: Recordings | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.recognizer = recognizer
         self.fallback = fallback
+        self.corrections = corrections or Corrections([])
+        self.recordings = recordings or Recordings()
         self.lang = fallback
         self.audio = bytearray()
         self.converter = AudioChunkConverter(rate=RATE, width=2, channels=1)
@@ -68,13 +73,17 @@ class Handler(AsyncEventHandler):
             return Error(text=f"Language {self.lang} is not supported", code="unsupported-language").event()
         start = time.perf_counter()
         try:
-            text = await asyncio.get_running_loop().run_in_executor(
+            heard = await asyncio.get_running_loop().run_in_executor(
                 None, self.recognizer.transcribe, bytes(self.audio), *target)
         except Exception as err:
             log.exception("recognition failed")
             return Error(text=f"Recognition failed: {type(err).__name__}", code="recognition-failed").event()
+        text = self.corrections.apply(heard, target[1])
         log.info("%s: %.2f s for %.1f s of audio, %d characters%s", self.lang, time.perf_counter() - start,
-                 len(self.audio) / 2 / RATE, len(text), f" {text!r}" if LOG_TEXT else "")
+                 len(self.audio) / 2 / RATE, len(text), f" {heard!r}" if LOG_TEXT else "")
+        if text != heard:
+            log.info("corrected%s", f" to {text!r}" if LOG_TEXT else "")
+        self.recordings.add(bytes(self.audio), heard, self.lang, *target)
         return Transcript(text=text, language=self.lang).event()
 
 
@@ -103,7 +112,14 @@ async def main() -> None:
     log.info("%d language tags, listening on %s", len(LANGUAGES), args.uri)
     tags = [t for t in os.environ.get("PRELOAD", "").split() if t != "null"]  # "null": empty list
     asyncio.get_running_loop().run_in_executor(None, preload, recognizer, tags)
-    await AsyncServer.from_uri(args.uri).run(partial(Handler, recognizer, fallback=default_language(tags)))
+    corrections = Corrections.from_json(os.environ.get("CORRECTIONS", ""))
+    recordings = Recordings(os.environ.get("KEEP_RECORDINGS") == "true")
+    try:
+        await Page(recognizer, corrections, recordings).start()
+    except OSError:
+        log.exception("the accuracy test page is not available")  # recognition works without it
+    await AsyncServer.from_uri(args.uri).run(partial(
+        Handler, recognizer, fallback=default_language(tags), corrections=corrections, recordings=recordings))
 
 
 if __name__ == "__main__":

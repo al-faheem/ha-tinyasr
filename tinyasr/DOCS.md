@@ -17,6 +17,8 @@ Restart the app after changing an option.
 | `preload` | `en` | Languages downloaded and loaded when the app starts, so the first command is fast. |
 | `threads` | `3` | CPU threads used while recognizing (1–4). |
 | `beam` | `4` | How many alternatives are compared (1–8). `1` is fastest; higher can be slightly more accurate. |
+| `corrections` | none | Phrases that are often misheard, and what to use instead. See [Corrections](#corrections). |
+| `keep_recordings` | `false` | Keep the last 20 voice commands in memory for the [accuracy test](#accuracy-test). |
 | `log_text` | `false` | Write the recognized text to the app log. Turn this on only while testing, because the log then contains what was said. |
 
 Languages that are not preloaded still work. The first time one is used, its model (about 35 MB) is downloaded, which takes a second or two on a fast connection.
@@ -24,6 +26,36 @@ Languages that are not preloaded still work. The first time one is used, its mod
 If a client does not say which language it wants, the preloaded language is used when there is exactly one, and Arabic otherwise. Home Assistant normally sends the language set in the assistant.
 
 Loaded models stay in memory until the app restarts, using about 50 MB or more each. Downloaded models are stored in the app's data folder and left out of backups.
+
+## Corrections
+
+If the same command keeps being misheard, add the wrong text and the right one:
+
+```yaml
+corrections:
+  - heard: turn on the lamb
+    meant: turn on the lamp
+```
+
+You can also add corrections on the [accuracy test](#accuracy-test) page, which shows what was heard.
+
+- Use the whole phrase rather than one word where you can. A correction applies everywhere, so changing `lamb` alone would also change a request for a lamb recipe.
+- Only whole words are replaced: `lamp` does not change `lamps`. In languages written without spaces, such as Chinese, Japanese and Thai, the text is replaced wherever it appears.
+- Capital letters and punctuation in `heard` are ignored.
+- If several corrections fit, the longest is used.
+
+## Accuracy test
+
+Select **Open Web UI** on the app's page. Only administrators can open it.
+
+1. Turn on **Keep recent recordings** and speak your usual commands to your voice assistants.
+2. For each recording, select **It's right**, or type what you said.
+3. If a command was misheard, select **Add correction**. It works immediately.
+4. Select **Compare** to run the checked recordings at several beam widths, and **Use** to switch to one.
+
+The app keeps the last 20 commands of up to 30 seconds each, from everyone who uses your voice assistants. They stay in memory and are erased when you turn this off or the app restarts. Administrators can listen to them until then, so turn it off when you are done.
+
+Times cover recognition only, not the network or the rest of Home Assistant. A few recordings are enough to find misheard commands, but not to prove that one beam width is better than another.
 
 ## Languages
 

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyASR accuracy test</title>
+<style>
+:root { color-scheme: light dark; --bg: #f5f6f7; --card: #fff; --text: #1c1f23; --soft: #5c6570; --line: #d9dde2; --accent: #0277a8; --on-accent: #fff; --good: #1e7b3c; --bad: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111417; --card: #1b1f24; --text: #e6e9ec; --soft: #a0a9b3; --line: #343b43; --accent: #5cc0ea; --on-accent: #08202b; --good: #6fd08c; --bad: #ff9a90; } }
+:root.light { color-scheme: light; --bg: #f5f6f7; --card: #fff; --text: #1c1f23; --soft: #5c6570; --line: #d9dde2; --accent: #0277a8; --on-accent: #fff; --good: #1e7b3c; --bad: #b3261e; }
+:root.dark { color-scheme: dark; --bg: #111417; --card: #1b1f24; --text: #e6e9ec; --soft: #a0a9b3; --line: #343b43; --accent: #5cc0ea; --on-accent: #08202b; --good: #6fd08c; --bad: #ff9a90; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Roboto, system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 24px; font-weight: 500; margin: 0 0 4px; }
+h2 { font-size: 18px; font-weight: 500; margin: 0; }
+p { margin: 0; }
+.soft { color: var(--soft); font-size: 14px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-top: 16px; padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.bar > div { flex: 1 1 260px; }
+.row { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.heard { font-size: 18px; overflow-wrap: anywhere; margin: 4px 0 8px; }
+.form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+label.field { flex: 1 1 220px; font-size: 14px; color: var(--soft); min-width: 0; }
+input[type=text] { display: block; width: 100%; margin-top: 2px; padding: 8px 10px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+button { font: inherit; font-size: 14px; font-weight: 500; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--accent); cursor: pointer; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.buttons:not(:has(button:not([hidden]))) { display: none; }
+.switch { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+.good { color: var(--good); } .bad { color: var(--bad); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: start; padding: 8px 12px 8px 0; border-top: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 14px; font-weight: 500; color: var(--soft); border-top: 0; }
+#error { position: fixed; inset: auto 16px 16px; max-width: 728px; margin: 0 auto; padding: 12px 16px; border-radius: 8px; background: var(--card); border: 1px solid var(--bad); color: var(--bad); }
+[hidden] { display: none !important; }
+@media (max-width: 520px) { th:nth-child(5), td:nth-child(5) { display: none; } th, td { white-space: normal; padding-right: 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Accuracy test</h1>
+  <p class="soft">See what TinyASR heard, and fix the commands it gets wrong.</p>
+
+  <section>
+    <div class="bar">
+      <div><h2>Keep recent recordings</h2>
+      <p class="soft">The last 20 voice commands of up to 30 seconds, from everyone in the house. They stay in memory and are erased when you turn this off or the app restarts. Any administrator can listen to them.</p></div>
+      <label class="switch"><input type="checkbox" id="keep"><span id="keep-text">Off</span></label>
+    </div>
+  </section>
+
+  <section>
+    <div class="bar"><h2>Recordings</h2><button id="forget" hidden>Delete all</button></div>
+    <p class="soft" id="empty"></p>
+    <div id="recordings"></div>
+  </section>
+
+  <section>
+    <div class="bar">
+      <div><h2>Compare beam widths</h2><p class="soft" id="ready"></p></div>
+      <button class="main" id="compare" disabled>Compare</button>
+    </div>
+    <div class="scroll"><table id="results" hidden>
+      <thead><tr><th>Beam</th><th>Fully right</th><th>Wrong words</th><th>Typical time</th><th>Slowest</th><th></th></tr></thead><tbody></tbody>
+    </table></div>
+    <p class="soft" id="verdict" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2>Corrections</h2>
+    <p class="soft">When TinyASR hears the first text, Home Assistant gets the second. Changes apply immediately.</p>
+    <div id="corrections"></div>
+    <form class="form row" id="add">
+      <label class="field">Heard<input type="text" name="heard" dir="auto" autocomplete="off" required></label>
+      <label class="field">Meant<input type="text" name="meant" dir="auto" autocomplete="off" required></label>
+      <button>Add</button>
+    </form>
+  </section>
+</main>
+<div id="error" role="alert" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const BEAMS = [1, 2, 4, 6, 8];
+let state = null, comparing = false, playing = null, changes = 0;
+
+// Follow the Home Assistant theme when the page is shown inside it.
+try {
+  const probe = document.createElement("canvas").getContext("2d");
+  probe.fillStyle = getComputedStyle(parent.document.documentElement).getPropertyValue("--primary-background-color").trim();
+  if (parent !== window && /^#[0-9a-f]{6}$/.test(probe.fillStyle)) {
+    const [r, g, b] = probe.fillStyle.match(/[0-9a-f]{2}/g).map(x => parseInt(x, 16));
+    document.documentElement.className = 0.3 * r + 0.6 * g + 0.1 * b < 128 ? "dark" : "light";
+  }
+} catch { /* opened on its own */ }
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function fail(message) {
+  $("error").textContent = message;
+  $("error").hidden = false;
+  clearTimeout(fail.timer);
+  fail.timer = setTimeout(() => $("error").hidden = true, 8000);
+}
+async function call(path, body) {
+  const response = await fetch("api/" + path, body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+async function change(path, body) {
+  changes++;
+  try { show(await call(path, body)); return true; }
+  catch (error) { fail(error.message); if (state) show(state); return false; }
+  finally { changes++; }
+}
+
+const rows = new Map();
+function makeRow(r) {
+  const input = el("input", { type: "text", dir: "auto", autocomplete: "off", value: r.said ?? "" });
+  const save = said => change("recordings/" + r.id, { said });
+  const row = {
+    r, input, info: el("span", { className: "soft" }), heard: el("p", { className: "heard", dir: "auto" }),
+    sent: el("p", { className: "soft", dir: "auto" }), mark: el("p", { className: "soft" }),
+    fix: el("button", { type: "button", textContent: "Add correction" }),
+    right: el("button", { type: "button", textContent: "It's right" }),
+  };
+  const play = el("button", { type: "button", textContent: "Play" });
+  play.onclick = () => {
+    if (playing) { playing.pause(); const same = playing.id == r.id; playing.done(); if (same) return; }
+    const audio = new Audio("api/recordings/" + r.id + ".wav");
+    audio.id = r.id;
+    audio.done = audio.onended = () => { play.textContent = "Play"; playing = null; };
+    playing = audio; play.textContent = "Stop";
+    audio.play().catch(() => { if (playing === audio) { audio.done(); fail("This recording could not be played."); } });
+  };
+  input.onchange = () => save(input.value);
+  row.right.onclick = () => { input.value = row.r.heard; save(row.r.heard); };
+  row.fix.onclick = () => {
+    const form = $("add");
+    form.heard.value = row.r.heard; form.meant.value = input.value;
+    form.scrollIntoView({ block: "center" }); form.heard.focus();
+  };
+  const form = el("form", { className: "form" },
+    el("label", { className: "field" }, "What you said", input),
+    el("div", { className: "buttons" }, row.right, row.fix));
+  form.onsubmit = event => { event.preventDefault(); input.blur(); };
+  row.node = el("div", { className: "row" },
+    el("div", { className: "bar" }, row.info, el("div", { className: "buttons", style: "flex: 0 0 auto" }, play,
+      el("button", { type: "button", textContent: "Delete", onclick: () => change("forget", { id: r.id }) }))),
+    row.heard, row.sent, form, row.mark);
+  return row;
+}
+function show(next) {
+  state = next;
+  $("keep").checked = state.keep;
+  $("keep-text").textContent = state.keep ? "On" : "Off";
+  $("forget").hidden = !state.recordings.length;
+  $("empty").hidden = !!state.recordings.length;
+  $("empty").textContent = state.keep ? "Nothing yet. Speak a command to one of your voice assistants and it appears here."
+    : "Turn on “Keep recent recordings”, then speak a few commands.";
+  const ids = new Set(state.recordings.map(r => r.id));
+  for (const [id, row] of rows) if (!ids.has(id)) { if (playing?.id == id) { playing.pause(); playing.done(); } row.node.remove(); rows.delete(id); }
+  let before = null;
+  for (const r of state.recordings) {
+    let row = rows.get(r.id);
+    if (!row) rows.set(r.id, row = makeRow(r));
+    if (!row.node.isConnected) before ? before.after(row.node) : $("recordings").prepend(row.node);
+    before = row.node;
+    row.r = r;
+    const when = new Date(r.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    row.info.textContent = `${when} · ${r.lang} · ${r.seconds.toFixed(1)} s`;
+    row.heard.textContent = r.heard || "(nothing heard)";
+    row.sent.textContent = r.sent === r.heard ? "" : "Corrected to: " + r.sent;
+    row.right.hidden = !r.heard || r.said !== null;
+    row.fix.hidden = r.said === null || r.right || !r.heard || r.sent !== r.heard;
+    row.mark.textContent = r.said === null ? "" : r.right ? "Heard correctly" : "Misheard";
+    row.mark.className = "soft " + (r.right ? "good" : "bad");
+  }
+  const checked = state.recordings.filter(r => r.said !== null).length;
+  $("ready").textContent = checked ? `Runs ${checked === 1 ? "1 checked recording" : checked + " checked recordings"} at each setting. Corrections are not applied.`
+    : "First mark recordings as right, or fill in what you said.";
+  $("compare").disabled = comparing || !checked;
+  for (const node of document.querySelectorAll("[data-beam]")) {
+    const current = +node.dataset.beam === state.beam;
+    node.replaceChildren(current ? el("span", { className: "soft", textContent: "In use" })
+      : el("button", { type: "button", textContent: "Use", onclick: () => change("beam", { beam: +node.dataset.beam }) }));
+  }
+  $("corrections").replaceChildren(...state.corrections.map(c => el("div", { className: "row bar" },
+    el("div", {}, el("p", { className: "soft", dir: "auto", textContent: c.heard }), el("p", { dir: "auto", textContent: c.meant })),
+    el("button", { type: "button", textContent: "Remove", ariaLabel: "Remove correction for " + c.heard, onclick: () => change("corrections/remove", c) }))));
+}
+
+$("keep").onchange = event => change("keep", { keep: event.target.checked });
+$("forget").onclick = () => change("forget", {});
+$("add").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  if (await change("corrections", { heard: form.heard.value, meant: form.meant.value })) form.reset();
+};
+$("compare").onclick = async () => {
+  const ids = state.recordings.filter(r => r.said !== null).map(r => r.id), body = $("results").tBodies[0], results = [];
+  comparing = true; $("compare").disabled = true; body.replaceChildren(); $("results").hidden = false;
+  try {
+    for (const beam of BEAMS) {
+      $("verdict").textContent = `Testing beam ${beam}…`;
+      const r = await call("compare", { beam, ids });
+      if (results.length && r.count !== results[0].count) throw new Error("A recording was removed during the comparison. Start it again.");
+      results.push(r);
+      const last = el("td"); last.dataset.beam = beam;
+      body.append(el("tr", {}, ...[beam, `${r.exact} of ${r.count}`, `${r.wrong} of ${r.total}`, r.median.toFixed(2) + " s", r.slowest.toFixed(2) + " s"]
+        .map(textContent => el("td", { textContent })), last));
+      show(state);
+    }
+    const score = r => r.wrong * 1000 - r.exact, least = Math.min(...results.map(score)); // fewest wrong words, then most fully right
+    const best = results.filter(r => score(r) === least).map(r => r.beam);
+    $("verdict").textContent = (best.length === BEAMS.length ? "No difference in accuracy between the settings."
+      : `Most accurate: beam ${best.join(", ")}.`) + (ids.length < 20 ? " With so few recordings, small differences are chance." : "");
+  } catch (error) { $("verdict").textContent = ""; fail(error.message); }
+  comparing = false; show(state);
+};
+async function poll() {
+  const before = changes;
+  try { const next = await call("state"); if (before === changes) show(next); }
+  catch (error) { if (!state) fail(error.message); }
+  setTimeout(poll, document.hidden ? 15000 : 3000);
+}
+poll();
+</script>
+</body>
+</html>

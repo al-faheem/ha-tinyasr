@@ -86,8 +86,8 @@ class Recognizer:
                 log.info("loaded %s in %.2f s", pack, time.perf_counter() - start)
             return self.models[pack]
 
-    def transcribe(self, pcm: bytes, pack: str, code: str) -> str:
-        """pcm: 16 kHz mono 16-bit little-endian."""
+    def transcribe(self, pcm: bytes, pack: str, code: str, beam: int | None = None) -> str:
+        """pcm: 16 kHz mono 16-bit little-endian. beam: for this call only."""
         audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], "<i2").astype(np.float32) / 32768
         if not len(audio):
             return ""
@@ -95,7 +95,7 @@ class Recognizer:
         words = []
         with self.lock:
             err = C.create_string_buffer(512)
-            job = _lib.tinyasr_file_new(model, code.encode(), self.beam, err, len(err))
+            job = _lib.tinyasr_file_new(model, code.encode(), beam or self.beam, err, len(err))
             if not job:
                 raise RuntimeError(err.value.decode())
             try:
